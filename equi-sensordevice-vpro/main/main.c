@@ -221,13 +221,18 @@ static bool identity_delivered(void)
 
 /*
  * D1 while running:
- *   steady blue  - session not yet delivered to a trusted gateway ("not connected")
+ *   blue blink   - no trusted gateway heard since boot. Production (MOKO) gateways scan actively
+ *                  but never pair, so the device cannot tell its readings were received: it only
+ *                  shows that it is running (no steady LED all session)
+ *   steady blue  - a trusted gateway is around, but this session is not yet delivered to it
  *   green blink  - delivered, and a trusted gateway is hearing us
  *   blue blink   - delivered earlier, but no trusted gateway heard us for ~1 min (out of range)
  */
 static void show_status_led(void)
 {
-    if (!identity_delivered()) {
+    if (telemetry_gateway_last_seen_us() < 0) {
+        status_led_set_mode(LED_IDX_STATUS, LED_MODE_PULSE, LED_RUNNING);
+    } else if (!identity_delivered()) {
         status_led_set_mode(LED_IDX_STATUS, LED_MODE_SOLID, LED_BLUE);
     } else {
         status_led_set_mode(LED_IDX_STATUS, LED_MODE_PULSE,
